@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  vantad:
+    build:
+      context: .
+      dockerfile: Dockerfile.vantad
+    ports:
+      - "8333:8333"  # P2P
+      - "18333:18333"  # RPC
+      - "8080:8080"  # HTTP/WebSocket
+    volumes:
+      - ./data:/data
+    environment:
+      - VANTA_DB_PATH=/data/vanta.db
+    networks:
+      - vanta-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - vanta-network
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - vanta-network
+
+  obsidian-gui:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    depends_on:
+      - vantad
+    networks:
+      - vanta-network
+
+networks:
+  vanta-network:
+    driver: bridge
+
+volumes:
+  grafana-data:
